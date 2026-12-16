@@ -348,3 +348,7 @@ De entiteits-ID's staan bovenaan `service.py` (`PRICE`, `SOC`, `CAPE`, `LIME`, `
 - **Ander apparaat:** de uitvoering zit volledig in de HA-automation `accu_sturing_uitvoeren`. Zolang die de drie standen kan vertalen naar jouw accu (laden met *N* W, stilstaan, zelfverbruik), hoeft de planner niet te veranderen. Zet capaciteit en vermogens in de helpers, en `CMAX` in `service.py`.
 - **Zonnepanelen:** `TILT, AZ` in `service.py` (hellingshoek en azimut, waarbij −90 = oost) bepalen de instraling die bij Open-Meteo wordt opgevraagd. Daarbovenop corrigeert de planner met de verhouding gemeten/voorspeld van de laatste 14 dagen, dus `accu_pv_schaal` hoeft maar ruwweg te kloppen.
 - **Tijdzone:** `TZ` in `service.py` en `kpi.py` (Europe/Amsterdam).
+
+---
+
+Licentie: [MIT](LICENSE).

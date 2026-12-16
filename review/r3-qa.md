@@ -1,7 +1,7 @@
 # Reviewronde 3 — QA / observability (r3-qa)
 
 Datum: 2026-12-15/16. Geanalyseerde versies: **06270daa3e** (start ronde), **837db69c95** (nachtbuffer, live 15-12 07:56),
-**9247fb1525** (crashfix). *Noot 16-12 09:06:* inmiddels staat **d52c6a07d5** live. Die versie zet alleen try/except om `nachtbuffer()` en om de uitlegtekst, met `LAST['uitleg_fout']`; de LP en de beslislogica zijn ongewijzigd. Mijn bevindingen blijven gelden. Wel maskeert dit vangnet voortaan fouten. Laat `OptioneleSolveruitvoer` daarom ook `m.LAST.get('uitleg_fout') is None` asserten, en neem `uitleg_fout` op in het logrecord. Alle analyses gedaan op kopieën in `/tmp/claude-0/s/147429818656/scratchpad/r3-qa/`
+**9247fb1525** (crashfix). *Noot 16-12 09:06:* inmiddels staat **d52c6a07d5** live. Die versie zet alleen try/except om `nachtbuffer()` en om de uitlegtekst, met `LAST['uitleg_fout']`; de LP en de beslislogica zijn ongewijzigd. Mijn bevindingen blijven gelden. Wel maskeert dit vangnet voortaan fouten. Laat `OptioneleSolveruitvoer` daarom ook `m.LAST.get('uitleg_fout') is None` asserten, en neem `uitleg_fout` op in het logrecord. Alle analyses gedaan op kopieën in `<scratch>/r3-qa/`
 (`ap` = 06270daa3e, `ap2` = 837db69c95, `ap3` = 9247fb1525). In productie heb ik niets gewijzigd en niets herstart. HA heb ik alleen gelezen
 (prijzen, nachtbuffer-helpers, `sensor.accu_plan`). Dit bestand is de enige schrijfactie in /root/accu-planner.
 
@@ -215,10 +215,10 @@ met 2,15 kW tot 97%, dus het risico is klein; daarom LOW.
 **Nee voor mislukte cycli** (M2). Bij **oude records** moet je de juiste codeversie kiezen (L6).
 
 ## Bestanden (scratchpad, vluchtig)
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-qa/ap/tests/test_r3_qa.py` (= bijlage A)
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-qa/replay_strict.py` (= bijlage B; gebruik: `python3 -B replay_strict.py CODEDIR LOG[:regel]`)
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-qa/nacht_sim.py` (volle nacht, gesloten lus)
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-qa/mut/` (`run_mut.py`, `mutants.py`, `mutants_nb.py`, resultaten in `*.json`)
+- `<scratch>/r3-qa/ap/tests/test_r3_qa.py` (= bijlage A)
+- `<scratch>/r3-qa/replay_strict.py` (= bijlage B; gebruik: `python3 -B replay_strict.py CODEDIR LOG[:regel]`)
+- `<scratch>/r3-qa/nacht_sim.py` (volle nacht, gesloten lus)
+- `<scratch>/r3-qa/mut/` (`run_mut.py`, `mutants.py`, `mutants_nb.py`, resultaten in `*.json`)
 
 
 ## Bijlage A — tests/test_r3_qa.py (24 tests: 18 groen, 6 expectedFailure = gedocumenteerde defecten)

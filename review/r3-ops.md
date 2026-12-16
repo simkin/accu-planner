@@ -1,6 +1,6 @@
 # Review ronde 3: ops/veiligheid (accu-planner)
 
-Datum: 2026-12-16. Strikt read-only. Experimenten op kopieën in `/tmp/claude-0/s/147429818656/scratchpad/r3-ops/`.
+Datum: 2026-12-16. Strikt read-only. Experimenten op kopieën in `<scratch>/r3-ops/`.
 Beoordeelde versies:
 - 06270daa3e: draaide tijdens de powercycle.
 - 837db69c95: nachtbuffer, live gezet 15-12 07:56.

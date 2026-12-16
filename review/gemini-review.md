@@ -156,7 +156,7 @@ Onafhankelijk nagebouwd in `/tmp/gemini-accu/gemini_bt.py` (zonder scripts uit e
 
 ```bash
 # 0. Kopie maken (productie alleen-lezen)
-sudo cp -r /root/accu-planner /tmp/gemini-accu && sudo chown -R lucas:lucas /tmp/gemini-accu
+sudo cp -r /root/accu-planner /tmp/gemini-accu && sudo chown -R "$USER:$USER" /tmp/gemini-accu
 
 # 1. Testsuite draaien (157 tests, 17,8s, OK)
 cd /tmp/gemini-accu && python3 -m unittest discover -s tests

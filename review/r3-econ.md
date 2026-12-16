@@ -1,7 +1,7 @@
 # Review ronde 3 — econ (2026-12-16)
 
 ## Werkwijze
-- Alles op een kopie in de scratchpad: `/tmp/claude-0/s/147429818656/scratchpad/r3-econ/` (sha1 van planner_core gecontroleerd tegen productie). Productie en HA zijn niet aangeraakt; HA alleen gelezen (prijsstatistieken). Dit bestand is de enige schrijfactie in /root/accu-planner.
+- Alles op een kopie in de scratchpad: `<scratch>/r3-econ/` (sha1 van planner_core gecontroleerd tegen productie). Productie en HA zijn niet aangeraakt; HA alleen gelezen (prijsstatistieken). Dit bestand is de enige schrijfactie in /root/accu-planner.
 - Causale replay met de echte `planner_core.py` (solve/decide/tie_break). De wachtwinst-probe is in 300 van 300 steekproeven identiek aan `solve_snapshot`. De logica van `build_plan` is nagebouwd: horizon tot morgen vanaf 14:00, mediaanprofiel van 21 dagen, PV-voorspelling k·GTI·r14 plus de ratio van vandaag, lam, tb_actief-hysterese en mksnap-afronding.
 - Periode: dezelfde 337 dagen als in ronde 1, 30-12-2025 t/m 10-12-2026 (8.088 uur). **€/jaar = per kalendermaand opgeschaald (mw)**, want december heeft maar 12 dagen data en mei 22.
 - K = aantal beslissingen per uur. K=6 betekent elke 10 minuten.
@@ -203,10 +203,10 @@ De conclusie (Slim ≈ goedkoop, Vol duur door de zomer, airco verandert weinig)
 - Airco = 3×1 kWh op willekeurige uren tussen 09:00 en 21:00, elke dag.
 
 ## Bestanden (scratchpad, vluchtig)
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-econ/bt/bt_r3.py`: replay-harnas.
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-econ/bt/bt_chunk.py`: gechunkt en parallel.
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-econ/bt/agg.py`: optellen per scenario.
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-econ/bt/scen.json`: de scenario's.
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-econ/bt/res.jsonl`: resultaten per stuk.
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-econ/bt/b1.json`: de doorlopende runs uit §1.
-- `/tmp/claude-0/s/147429818656/scratchpad/r3-econ/bt/planner_core_nb.py`: kopie met s_lb.
+- `<scratch>/r3-econ/bt/bt_r3.py`: replay-harnas.
+- `<scratch>/r3-econ/bt/bt_chunk.py`: gechunkt en parallel.
+- `<scratch>/r3-econ/bt/agg.py`: optellen per scenario.
+- `<scratch>/r3-econ/bt/scen.json`: de scenario's.
+- `<scratch>/r3-econ/bt/res.jsonl`: resultaten per stuk.
+- `<scratch>/r3-econ/bt/b1.json`: de doorlopende runs uit §1.
+- `<scratch>/r3-econ/bt/planner_core_nb.py`: kopie met s_lb.

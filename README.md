@@ -135,7 +135,7 @@ Alles hieronder draait als gewone gebruiker met een systemd **user**-service. Ro
 
 ```bash
 cd ~
-git clone git@github.com:simkin/accu-planner.git
+git clone https://github.com/simkin/accu-planner.git     # privé repo: eerst `gh auth login`
 cd accu-planner
 sudo apt install python3-numpy python3-scipy      # of: pip install -r requirements.txt
 ```

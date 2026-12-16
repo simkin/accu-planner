@@ -1,0 +1,101 @@
+# ---------------------------------------------------------------------------
+# Live-huissensoren voor dashboards en de Toon. Aangemaakt door Claude op 2026-11-25.
+#
+# Waarom: "Stroom nu" op de Toon toonde alleen de AFNAME van de slimme meter. Op
+# een zonnige middag met teruglevering stond daar dus 0,00 kW terwijl het huis
+# gewoon stroom gebruikt. En "Buiten" gebruikte de Daikin-buitenunits, die
+# 0,0 rapporteren zodra ze uit staan (het weer zegt -1,1).
+# ---------------------------------------------------------------------------
+template:
+  - sensor:
+      # Netto aan de meter: positief = afname, negatief = teruglevering.
+      - name: "Netstroom nu"
+        unique_id: netstroom_nu
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        icon: mdi:transmission-tower
+        state: >-
+          {% set a = states('sensor.electricity_meter_power_consumption') | float(none) %}
+          {% set t = states('sensor.electricity_meter_power_production') | float(none) %}
+          {{ ((a - t) | round(3)) if a is not none and t is not none else none }}
+
+      # Wat het huis nu echt gebruikt = zonneproductie + netto afname + accu (ontladen - laden).
+      - name: "Huisverbruik nu"
+        unique_id: huisverbruik_nu
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        icon: mdi:home-lightning-bolt
+        state: >-
+          {% set a = states('sensor.electricity_meter_power_consumption') | float(none) %}
+          {% set t = states('sensor.electricity_meter_power_production') | float(none) %}
+          {% set z = states('sensor.garage_solaredge_se5k_power') | float(0) / 1000 %}
+          {% set ontladen = states('sensor.anker_solix_solarbank_max_ac_513_battery_discharging_power') | float(0) / 1000 %}
+          {% set laden = states('sensor.anker_solix_solarbank_max_ac_513_battery_charging_power') | float(0) / 1000 %}
+          {{ ([a - t + z + ontladen - laden, 0] | max) | round(3) if a is not none and t is not none else none }}
+
+      # Waar de stroom van het huis vandaan komt (kW): eerst zon, dan accu, de rest van het net.
+      - name: "Huis uit zon"
+        unique_id: huis_uit_zon
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        icon: mdi:white-balance-sunny
+        state: >-
+          {% set h = states('sensor.huisverbruik_nu') | float(none) %}
+          {% set z = states('sensor.garage_solaredge_se5k_power') | float(0) / 1000 %}
+          {{ ([[z, h] | min, 0] | max) | round(3) if h is not none else none }}
+
+      - name: "Huis uit accu"
+        unique_id: huis_uit_accu
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        icon: mdi:battery-arrow-down
+        state: >-
+          {% set h = states('sensor.huisverbruik_nu') | float(none) %}
+          {% set z = states('sensor.huis_uit_zon') | float(0) %}
+          {% set d = states('sensor.anker_solix_solarbank_max_ac_513_battery_discharging_power') | float(0) / 1000 %}
+          {{ ([[d, h - z] | min, 0] | max) | round(3) if h is not none else none }}
+
+      - name: "Huis uit net"
+        unique_id: huis_uit_net
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        icon: mdi:transmission-tower-import
+        state: >-
+          {% set h = states('sensor.huisverbruik_nu') | float(none) %}
+          {% set z = states('sensor.huis_uit_zon') | float(0) %}
+          {% set a = states('sensor.huis_uit_accu') | float(0) %}
+          {{ ([h - z - a, 0] | max) | round(3) if h is not none else none }}
+
+      - name: "Buitentemperatuur (weer)"
+        unique_id: buitentemperatuur_weer
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        icon: mdi:thermometer
+        state: >-
+          {{ state_attr('weather.forecast_thuis', 'temperature') | float(none) }}
+
+      # Windchill (Environment Canada), geldig bij <= 10 °C en wind > 4,8 km/h.
+      # De weerdienst levert wind in Beaufort; omgerekend naar km/h.
+      - name: "Gevoelstemperatuur"
+        unique_id: gevoelstemperatuur
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        icon: mdi:thermometer-lines
+        state: >-
+          {% set t = state_attr('weather.forecast_thuis', 'temperature') | float(none) %}
+          {% set b = state_attr('weather.forecast_thuis', 'wind_speed') | float(none) %}
+          {% if t is none %}
+            {{ none }}
+          {% else %}
+            {% set v = (0.836 * (b | default(0)) ** 1.5) * 3.6 if b is not none else 0 %}
+            {% if t <= 10 and v > 4.8 %}
+              {{ (13.12 + 0.6215 * t - 11.37 * v ** 0.16 + 0.3965 * t * v ** 0.16) | round(1) }}
+            {% else %}{{ t | round(1) }}{% endif %}
+          {% endif %}

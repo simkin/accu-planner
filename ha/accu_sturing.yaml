@@ -1,0 +1,239 @@
+# Accu-sturing (Anker Solarbank Max AC): laden in de goedkoopste uren, ontladen in de duurste,
+# de rest vasthouden. Veilige terugval is altijd "Zelfverbruik" (de eigen regeling van de accu).
+# Uitschakelen: input_boolean.accu_sturing uit -> binnen seconden weer Zelfverbruik.
+input_boolean:
+  accu_sturing:
+    name: Accu-sturing op prijs
+    icon: mdi:battery-clock
+
+input_select:
+  accu_handmatig:
+    name: Accu handmatig
+    icon: mdi:hand-back-right
+    options: [auto, laden, vasthouden, zelfverbruik]
+    initial: auto
+  accu_nachtbuffer:
+    name: Accu nachtbuffer
+    icon: mdi:weather-night
+    options: [Uit, Slim, Vol]
+
+input_number:
+  accu_nachtbuffer_zon:
+    name: Accu nachtbuffer - overslaan bij zon vanaf (kWh)
+    icon: mdi:white-balance-sunny
+    min: 0.5
+    max: 30
+    step: 0.5
+    mode: box
+  accu_nachtbuffer_pct:
+    name: Accu nachtbuffer - doel om 07:00 (%)
+    icon: mdi:battery-arrow-up
+    min: 20
+    max: 100
+    step: 5
+    mode: slider
+  accu_pv_schaal:
+    name: Accu PV-schaal (kWh per W/m2)
+    min: 0.001
+    max: 0.01
+    step: 0.00001
+    mode: box
+  accu_terugleverkosten:
+    name: Accu terugleverkosten (EUR/kWh, negatief = vergoeding)
+    min: -0.1
+    max: 0.3
+    step: 0.005
+    mode: box
+  accu_eindwaarde:
+    name: Accu eindwaarde-factor planner
+    min: 0
+    max: 1.5
+    step: 0.1
+    mode: box
+  accu_laadvermogen:
+    name: Accu laadvermogen van het net
+    min: 500
+    max: 2350
+    step: 100
+    unit_of_measurement: W
+    mode: box
+  accu_marge:
+    name: Accu extra winstmarge per kWh (bovenop slijtage)
+    min: 0
+    max: 0.15
+    step: 0.005
+    unit_of_measurement: EUR/kWh
+    mode: box
+  accu_aanschaf:
+    name: Accu aanschafprijs
+    min: 0
+    max: 10000
+    step: 10
+    unit_of_measurement: EUR
+    mode: box
+  accu_cycli:
+    name: Accu verwachte levensduur in volledige cycli (aanname)
+    min: 1000
+    max: 12000
+    step: 100
+    mode: box
+  accu_rendement:
+    name: Accu rendement heen en terug (aanname tot gemeten)
+    min: 0.7
+    max: 0.95
+    step: 0.01
+    mode: box
+  accu_max_ontladen:
+    name: Accu maximaal ontlaadvermogen
+    min: 0.5
+    max: 3.5
+    step: 0.1
+    unit_of_measurement: kW
+    mode: box
+
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    binary_sensor:
+      - name: "Accu planner ok"
+        unique_id: accu_planner_ok
+        device_class: running
+        state: >-
+          {% set r = states.sensor.accu_plan_hartslag.last_updated if states.sensor.accu_plan_hartslag is not none else none %}
+          {{ r is not none and 0 <= (now() - r).total_seconds() < 180 }}
+  - sensor:
+      - name: "Accu stand"
+        unique_id: accu_stand
+        icon: mdi:battery-clock
+        state: >-
+          {{ state_attr('sensor.accu_plan','stand') | default('zelfverbruik', true)
+             if is_state('binary_sensor.accu_planner_ok', 'on') else 'zelfverbruik' }}
+
+# Verwacht verbruik per uur: sensor.huisverbruik_profiel (SQL-integratie, via de UI aangemaakt)
+
+automation:
+  - id: accu_handmatig_terug
+    alias: Accu handmatig terug naar auto
+    description: Een handmatige keuze (laden, vasthouden of zelfverbruik) vervalt na 3 uur.
+    triggers:
+      - trigger: state
+        entity_id: input_select.accu_handmatig
+        to: ["laden", "vasthouden", "zelfverbruik"]
+        for: "03:00:00"
+    actions:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.accu_handmatig
+        data:
+          option: auto
+  - id: accu_sturing_uitvoeren
+    alias: Accu sturing uitvoeren
+    description: >
+      Voert sensor.accu_plan uit (geschreven door de accu-planner-service op de NAS). Elke minuut een heartbeat,
+      want de accu houdt in third_party_control de laatste instelling vast. Is het plan ouder dan 5 minuten of
+      onbeschikbaar, dan gaat de accu terug naar Zelfverbruik (eigen regeling van de accu).
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: sensor.accu_plan
+      - trigger: state
+        entity_id: [input_boolean.accu_sturing, input_select.accu_handmatig]
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: select.anker_solix_solarbank_max_ac_513_operating_mode_device_runs_by_command_in_third_party_controlled
+            state: ["unavailable", "unknown"]
+    actions:
+      - variables:
+          modus: select.anker_solix_solarbank_max_ac_513_operating_mode_device_runs_by_command_in_third_party_controlled
+          vers: >-
+            {% set r = states.sensor.accu_plan_hartslag.last_updated if states.sensor.accu_plan_hartslag is not none else none %}
+            {% set ok_age = r is not none and 0 <= (now() - r).total_seconds() < 300 %}
+            {% set aan = is_state('input_boolean.accu_sturing', 'on') or states('input_select.accu_handmatig') in ['laden', 'vasthouden', 'zelfverbruik'] %}
+            {{ ok_age and aan and states('sensor.accu_plan') not in ['unavailable', 'unknown'] }}
+          stand: "{{ state_attr('sensor.accu_plan','stand') if vers else 'zelfverbruik' }}"
+          watt: "{{ [[state_attr('sensor.accu_plan','vermogen_w') | int(0), 0] | max, 2350, state_attr('number.anker_solix_solarbank_max_ac_513_power_control','max') | float(2350)] | min | int if stand == 'laden' else 0 }}"
+      - choose:
+          - conditions: "{{ stand in ['laden', 'vasthouden'] }}"
+            sequence:
+              - if: "{{ states(modus) != 'third_party_control' }}"
+                then:
+                  - action: select.select_option
+                    target:
+                      entity_id: "{{ modus }}"
+                    data:
+                      option: third_party_control
+                  - wait_template: >-
+                      {{ states('select.anker_solix_solarbank_max_ac_513_grid_flow') not in ['unavailable', 'unknown']
+                         and states('number.anker_solix_solarbank_max_ac_513_power_control') not in ['unavailable', 'unknown'] }}
+                    timeout: "00:00:30"
+                    continue_on_timeout: false
+              - if: "{{ states('select.anker_solix_solarbank_max_ac_513_grid_flow') != 'charge' }}"
+                then:
+                  - action: select.select_option
+                    target:
+                      entity_id: select.anker_solix_solarbank_max_ac_513_grid_flow
+                    data:
+                      option: charge
+              - action: number.set_value
+                target:
+                  entity_id: number.anker_solix_solarbank_max_ac_513_power_control
+                data:
+                  value: "{{ watt }}"
+        default:
+          - if: "{{ states(modus) != 'self_consumption' }}"
+            then:
+              - action: number.set_value
+                target:
+                  entity_id: number.anker_solix_solarbank_max_ac_513_power_control
+                data:
+                  value: 0
+                continue_on_error: true
+              - action: select.select_option
+                target:
+                  entity_id: "{{ modus }}"
+                data:
+                  option: self_consumption
+  - id: accu_planner_storing
+    alias: Accu planner storing melden
+    description: De planner-service op de NAS levert al 15 minuten geen plan. De accu draait dan op Zelfverbruik.
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.accu_planner_ok
+        to: "off"
+        for: "00:15:00"
+    actions:
+      - action: persistent_notification.create
+        data:
+          title: Accu-planner ligt stil
+          message: >-
+            sensor.accu_plan is al 15 minuten niet vernieuwd. De accu draait op Zelfverbruik (veilig).
+            Controleer op de NAS: systemctl --user status accu-planner
+          notification_id: accu_planner_storing
+  - id: accu_planner_hersteld
+    alias: Accu planner storing opgeheven
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.accu_planner_ok
+        from: "off"
+        to: "on"
+    actions:
+      # alleen een echte storing (>15 min, dus er stond al een melding) bijwerken i.p.v. wissen (r3-ops M1);
+      # korte haperingen en HA-herstarts (sensor.accu_plan ontbreekt even) geven geen melding (gemini MEDIUM)
+      - if:
+          - condition: template
+            value_template: "{{ (now() - trigger.from_state.last_changed).total_seconds() > 900 }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: Accu-planner weer actief
+              message: >-
+                De planner was stil van {{ as_timestamp(trigger.from_state.last_changed) | timestamp_custom('%d-%m %H:%M') }}
+                tot {{ now().strftime('%H:%M') }}. In die tijd stond de accu op Zelfverbruik. Deze melding mag je wegklikken.
+              notification_id: accu_planner_storing

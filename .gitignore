@@ -1,0 +1,29 @@
+# geheimen en lokale instellingen
+.token
+config.json
+# runtime-status en logboek
+state.json
+kpi_state.json
+crash.json
+tuning.json
+log/
+__pycache__/
+*.pyc
+# oude versies en back-ups (geschiedenis staat voortaan in git)
+*.v[0-9]*.py
+*.v[0-9]*pre
+*.v[0-9]*pre.py
+*.v15b.py
+tests.v*/
+# onderzoek/simulatie van de eerste dag (groot, niet nodig om te draaien)
+history.json
+gti_cols.json
+sim_T.npy
+sim.py
+sim2.py
+fit_pv.py
+fit_pv2.py
+pv_fit.json
+ha_stats.py
+replay/
+review/ha-package-accu_sturing.yaml.kopie

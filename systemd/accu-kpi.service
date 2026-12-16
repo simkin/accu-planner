@@ -1,0 +1,19 @@
+[Unit]
+Description=Accu KPI-berekening
+
+[Service]
+ExecStart=/usr/bin/python3 %h/accu-planner/kpi.py
+Restart=always
+RestartSec=10
+WorkingDirectory=%h/accu-planner
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=%h/accu-planner
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+MemoryMax=768M
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target
